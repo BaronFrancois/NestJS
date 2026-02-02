@@ -12,8 +12,8 @@ async function bootstrap() {
   const openApiDoc = SwaggerModule.createDocument(
     app,
     new DocumentBuilder()
-      .setTitle('Example API')
-      .setDescription('Example API description')
+      .setTitle('Nestjs API')
+      .setDescription('EAPI for tasks Users')
       .setVersion('1.0')
       .build(),
   );

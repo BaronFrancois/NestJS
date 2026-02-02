@@ -8,9 +8,7 @@ Boilerplate NestJS avec intégration Mongoose/MongoDB, prêt à l'emploi.
 # Installer les dépendances
 pnpm install
 
-# Copier le fichier d'environnement
-cp .env.example .env
-
+# Créer un fichier .env à la racine (voir section Variables d'environnement ci-dessous)
 # Configurer MongoDB dans le fichier .env
 # MONGODB_URI=mongodb://localhost:27017/nest-js-mongoose
 
@@ -43,13 +41,13 @@ nestjs-mongoose/
 │   ├── user/            # Module utilisateur (exemple avec Mongoose)
 │   ├── app.module.ts    # Module principal
 │   └── main.ts          # Point d'entrée
-├── .env.example         # Exemple de fichier d'environnement
+├── .env                 # Variables d'environnement (ne pas commiter)
 └── package.json         # Dépendances et scripts
 ```
 
 ## 🔐 Variables d'environnement
 
-Créez un fichier `.env` à partir de `.env.example` :
+Créez un fichier `.env` à la racine du projet avec :
 
 - `APP_API_PORT` : Port sur lequel l'API écoute (défaut: 3000)
 - `APP_API_KEY` : Clé API pour l'authentification

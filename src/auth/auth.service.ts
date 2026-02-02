@@ -1,7 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UserService } from '../user/user.service';
+import { RegisterDto } from './dtos/register.dto';
 
 @Injectable()
 export class AuthService {
@@ -9,6 +10,28 @@ export class AuthService {
     private usersService: UserService,
     private jwtService: JwtService,
   ) {}
+
+  async register(registerDto: RegisterDto): Promise<{ access_token: string }> {
+    const existingUser = await this.usersService.findByEmail(registerDto.email);
+    if (existingUser) {
+      throw new ConflictException('Email déjà utilisé');
+    }
+
+    const user = await this.usersService.create({
+      ...registerDto,
+      role: 'user',
+    });
+
+    const payload = {
+      sub: (user as any)._id,
+      email: user.email,
+      role: user.role,
+    };
+
+    return {
+      access_token: await this.jwtService.signAsync(payload),
+    };
+  }
 
   async signIn(
     email: string,
@@ -26,7 +49,11 @@ export class AuthService {
       throw new UnauthorizedException('Email ou mot de passe incorrect');
     }
 
-    const payload = { sub: (user as any)._id, email: user.email, name: user.name };
+    const payload = {
+      sub: (user as any)._id,
+      email: user.email,
+      role: user.role,
+    };
 
     return {
       access_token: await this.jwtService.signAsync(payload),

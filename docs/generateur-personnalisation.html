@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Générateur personnalisation TP</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 1rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.25rem; }
+    label { display: block; margin-top: 0.5rem; }
+    input, select { margin-left: 0.25rem; }
+    .field-row { display: flex; gap: 0.5rem; margin: 0.25rem 0; align-items: center; }
+    .field-row input[type="text"] { flex: 1; }
+    button { margin-top: 0.75rem; padding: 0.5rem 1rem; cursor: pointer; }
+    pre { background: #f4f4f4; padding: 1rem; overflow: auto; font-size: 0.85rem; }
+    .out { margin-top: 1rem; }
+    .hint { color: #666; font-size: 0.9rem; margin-top: 0.25rem; }
+  </style>
+</head>
+<body>
+  <h1>API TP</h1>
+  <p>Remplis le formulaire puis récupère le JSON et les remplacements à faire dans le module <code>user</code> .</p>
+
+  <label>Nom de l'entité (singulier, PascalCase) <input type="text" id="entityName" value="Article" placeholder="Article" /></label>
+  <div class="hint">Ex. Article, Produit, Tache, Recette</div>
+
+  <label>Route API (minuscules, sans espace) <input type="text" id="route" value="article" placeholder="article" /></label>
+  <div class="hint">Ex. article, produit, tache, recette</div>
+
+  <p><strong>Champs du schéma</strong></p>
+  <div id="fields"></div>
+  <button type="button" id="addField">+ Ajouter un champ</button>
+
+  <button type="button" id="generate">Générer JSON et rappel des remplacements</button>
+
+  <div class="out" id="output" style="display: none;">
+    <p><strong>1. Fichier <code>docs/personnalisation.schema.json</code> (à copier-coller) :</strong></p>
+    <pre id="jsonOut"></pre>
+    <p><strong>2. Remplacements à faire dans le module dupliqué (Find &amp; Replace) :</strong></p>
+    <pre id="replaceOut"></pre>
+  </div>
+
+  <script>
+    const entityNameEl = document.getElementById('entityName');
+    const routeEl = document.getElementById('route');
+    const fieldsEl = document.getElementById('fields');
+    const addFieldBtn = document.getElementById('addField');
+    const generateBtn = document.getElementById('generate');
+    const outputEl = document.getElementById('output');
+    const jsonOut = document.getElementById('jsonOut');
+    const replaceOut = document.getElementById('replaceOut');
+
+    function toCamelCase(s) {
+      return s.replace(/-([a-z])/g, (_, c) => c.toUpperCase()).replace(/^\w/, c => c.toLowerCase());
+    }
+
+    function addField(name = '', type = 'string', required = true) {
+      const row = document.createElement('div');
+      row.className = 'field-row';
+      row.innerHTML = `
+        <input type="text" class="field-name" placeholder="nom du champ" value="${name}" />
+        <select class="field-type">
+          <option value="string" ${type === 'string' ? 'selected' : ''}>string</option>
+          <option value="number" ${type === 'number' ? 'selected' : ''}>number</option>
+          <option value="boolean" ${type === 'boolean' ? 'selected' : ''}>boolean</option>
+        </select>
+        <label><input type="checkbox" class="field-required" ${required ? 'checked' : ''} /> requis</label>
+        <button type="button" class="remove-field">Suppr.</button>
+      `;
+      row.querySelector('.remove-field').onclick = () => row.remove();
+      fieldsEl.appendChild(row);
+    }
+
+    addFieldBtn.onclick = () => addField();
+    addField('title', 'string', true);
+    addField('content', 'string', true);
+    addField('published', 'boolean', false);
+
+    entityNameEl.addEventListener('input', () => {
+      const v = entityNameEl.value.trim();
+      if (!v) return;
+      const route = v.charAt(0).toLowerCase() + v.slice(1).replace(/([A-Z])/g, '-$1').toLowerCase().replace(/^-/, '');
+      if (!routeEl.dataset.manual) routeEl.value = route;
+    });
+    routeEl.addEventListener('input', () => routeEl.dataset.manual = '1');
+
+    generateBtn.onclick = () => {
+      const entityName = entityNameEl.value.trim() || 'Article';
+      const route = routeEl.value.trim() || 'article';
+      const rows = fieldsEl.querySelectorAll('.field-row');
+      const fields = [];
+      rows.forEach(r => {
+        const name = r.querySelector('.field-name').value.trim();
+        if (!name) return;
+        const type = r.querySelector('.field-type').value;
+        const required = r.querySelector('.field-required').checked;
+        const zodMap = { string: 'z.string()', number: 'z.number()', boolean: 'z.boolean()' };
+        fields.push({
+          name,
+          type,
+          required,
+          zod: required ? zodMap[type] || 'z.string()' : (zodMap[type] || 'z.string()') + '.optional()'
+        });
+      });
+
+      const schema = {
+        entityName,
+        entityNamePlural: route + 's',
+        route,
+        description: 'Ressource personnalisée pour le TP',
+        fields
+      };
+
+      jsonOut.textContent = JSON.stringify(schema, null, 2);
+
+      const userCamel = 'user';
+      const entityCamel = toCamelCase(entityName);
+      const replacements = [
+        `User        → ${entityName}   (classe, type, nom de fichier logique)`,
+        `user        → ${route}        (route @Controller, nom de dossier)`,
+        `user        → ${entityCamel}  (variable, nom de modèle Mongoose si besoin)`,
+        `Fichiers à renommer : user.schema.ts → ${route}.schema.ts, user.controller.ts → ${route}.controller.ts, etc.`,
+        `Adapter les champs dans le schema et les DTOs selon le JSON ci-dessus.`
+      ];
+      replaceOut.textContent = replacements.join('\n');
+
+      outputEl.style.display = 'block';
+    };
+  </script>
+</body>
+</html>
